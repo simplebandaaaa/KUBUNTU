@@ -34,20 +34,20 @@ RUN useradd -m -s /bin/bash -G sudo ubuntu && \
 USER ubuntu
 WORKDIR /home/ubuntu
 
-# GTK Theme
-RUN git clone https://github.com/vinceliuice/WhiteSur-gtk-theme.git /tmp/WhiteSur-gtk-theme && \
+# GTK Theme (--depth=1 added for speed & reliability)
+RUN git clone --depth=1 https://github.com/vinceliuice/WhiteSur-gtk-theme.git /tmp/WhiteSur-gtk-theme && \
     cd /tmp/WhiteSur-gtk-theme && \
     ./install.sh -d ~/.themes -c light -t default && \
     rm -rf /tmp/WhiteSur-gtk-theme
 
-# Icon Theme
-RUN git clone https://github.com/vinceliuice/WhiteSur-icon-theme.git /tmp/WhiteSur-icon-theme && \
+# Icon Theme (--depth=1 added)
+RUN git clone --depth=1 https://github.com/vinceliuice/WhiteSur-icon-theme.git /tmp/WhiteSur-icon-theme && \
     cd /tmp/WhiteSur-icon-theme && \
     ./install.sh -d ~/.icons && \
     rm -rf /tmp/WhiteSur-icon-theme
 
-# Cursor Theme (macOS style)
-RUN git clone https://github.com/vinceliuice/WhiteSur-cursors.git /tmp/WhiteSur-cursors && \
+# Cursor Theme (--depth=1 added)
+RUN git clone --depth=1 https://github.com/vinceliuice/WhiteSur-cursors.git /tmp/WhiteSur-cursors && \
     cd /tmp/WhiteSur-cursors && \
     mkdir -p ~/.icons && cp -r dist ~/.icons/WhiteSur-cursors && \
     rm -rf /tmp/WhiteSur-cursors
