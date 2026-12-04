@@ -1,73 +1,63 @@
-
-FROM ubuntu:24.04
+FROM debian:bookworm-slim
 
 ENV DEBIAN_FRONTEND=noninteractive
-ENV LANG=C.UTF-8
-ENV NO_AT_BRIDGE=1
-ENV GTK_A11Y=none
-ENV MALLOC_ARENA_MAX=2
 
-# Wine multi-architecture
-RUN dpkg --add-architecture i386
-
-# Mozilla Firefox PPA
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    software-properties-common gnupg2 && \
-    add-apt-repository -y ppa:mozillateam/ppa && \
-    printf 'Package: firefox*\nPin: release o=LP-PPA-mozillateam\nPin-Priority: 1001\n' \
-    > /etc/apt/preferences.d/mozilla-firefox
-
-# KDE Plasma + XRDP
+# 1. Base packages (Xorg, XFCE, xrdp)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     xrdp \
     xorgxrdp \
     xserver-xorg-core \
-    plasma-desktop \
-    plasma-workspace \
-    plasma-session \
-    konsole \
-    dolphin \
-    systemsettings \
+    xfce4 \
+    xfce4-terminal \
     dbus-x11 \
-    dbus-user-session \
     sudo \
     curl \
     wget \
-    ssl-cert \
-    firefox \
-    wine \
-    wine32:i386 \
+    ca-certificates \
+    bzip2 \
+    libgtk-3-0 \
+    libdbus-glib-1-2 \
+    libxt6 \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# User setup
-RUN echo "ubuntu:ubuntu" | chpasswd && \
-    usermod -aG sudo ubuntu && \
-    echo "ubuntu ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+# 2. Ubuntu user nahi hai, naya user banayein
+RUN useradd -m -s /bin/bash -G sudo ubuntu && \
+    echo "ubuntu:ubuntu" | chpasswd && \
+    echo "ubuntu ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/ubuntu
 
-# Xorg permissions
-RUN mkdir -p /etc/X11 && \
-    echo "allowed_users=anybody" > /etc/X11/Xwrapper.config && \
-    echo "needs_root_rights=no" >> /etc/X11/Xwrapper.config
+# 3. Firefox ESR 38.5.0 (2015) download aur install
+# Mozilla archive se direct tar.bz2 le rahe hain [citation:16][citation:20]
+RUN wget -q https://archive.mozilla.org/pub/firefox/releases/38.5.0esr/linux-x86_64/en-US/firefox-38.5.0esr.tar.bz2 -O /tmp/firefox.tar.bz2 && \
+    mkdir -p /opt/firefox && \
+    tar -xjf /tmp/firefox.tar.bz2 -C /opt/ && \
+    ln -s /opt/firefox/firefox /usr/local/bin/firefox && \
+    rm /tmp/firefox.tar.bz2
 
-# XRDP settings
-RUN sed -i 's/crypt_level=high/crypt_level=low/' /etc/xrdp/xrdp.ini && \
-    sed -i 's/security_layer=negotiate/security_layer=rdp/' /etc/xrdp/xrdp.ini && \
-    sed -i 's/max_bpp=32/max_bpp=16/' /etc/xrdp/xrdp.ini && \
-    sed -i 's/#tcp_send_buffer_size=32768/tcp_send_buffer_size=131072/' /etc/xrdp/xrdp.ini && \
-    adduser xrdp ssl-cert
+# 4. xrdp ko Xorg use karne ke liye set karein (sesman.ini)
+# Debian par default Xorg path /usr/lib/xorg/Xorg hota hai 
+RUN sed -i 's|^param=Xorg|param=/usr/lib/xorg/Xorg|' /etc/xrdp/sesman.ini || true
 
-# KDE session
-RUN mkdir -p /home/ubuntu/.config && \
-    printf '#!/bin/sh\nexport XDG_CURRENT_DESKTOP=KDE\nexport XDG_SESSION_DESKTOP=plasma\nexport DESKTOP_SESSION=plasma\nunset DBUS_SESSION_BUS_ADDRESS\nunset XDG_RUNTIME_DIR\nexec dbus-run-session startplasma-x11\n' \
-    > /home/ubuntu/.xsession && \
+# 5. XFCE session setup
+RUN echo "startxfce4" > /home/ubuntu/.xsession && \
     chmod +x /home/ubuntu/.xsession && \
-    cp /home/ubuntu/.xsession /home/ubuntu/.xsessionrc && \
     chown -R ubuntu:ubuntu /home/ubuntu
+
+# 6. startwm.sh mein XFCE launch aur dbus fix
+RUN printf '#!/bin/sh\n\
+unset DBUS_SESSION_BUS_ADDRESS\n\
+unset XDG_RUNTIME_DIR\n\
+export XDG_CURRENT_DESKTOP=XFCE\n\
+exec startxfce4\n' > /etc/xrdp/startwm.sh && \
+    chmod +x /etc/xrdp/startwm.sh
+
+# 7. xrdp permissions
+RUN adduser xrdp ssl-cert && \
+    mkdir -p /var/run/xrdp && \
+    chown xrdp:xrdp /var/run/xrdp
 
 COPY start.sh /start.sh
 RUN chmod +x /start.sh
 
 EXPOSE 3389
-
 CMD ["/start.sh"]
