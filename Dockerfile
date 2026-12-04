@@ -2,7 +2,7 @@ FROM debian:bookworm-slim
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# 1. Base packages, Desktop, xrdp aur Firefox ESR
+# 1. Base packages, Desktop, xrdp, Firefox ESR aur Theme Dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
     xrdp \
     xorgxrdp \
@@ -21,6 +21,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     gnome-themes-extra \
     adwaita-icon-theme \
     fonts-inter \
+    sassc \
+    libglib2.0-dev-bin \
+    libxml2-utils \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -34,19 +37,19 @@ RUN useradd -m -s /bin/bash -G sudo ubuntu && \
 USER ubuntu
 WORKDIR /home/ubuntu
 
-# GTK Theme (--depth=1 added for speed & reliability)
+# GTK Theme
 RUN git clone --depth=1 https://github.com/vinceliuice/WhiteSur-gtk-theme.git /tmp/WhiteSur-gtk-theme && \
     cd /tmp/WhiteSur-gtk-theme && \
-    ./install.sh -d ~/.themes -c light -t default && \
+    bash ./install.sh -d ~/.themes -c light -t default && \
     rm -rf /tmp/WhiteSur-gtk-theme
 
-# Icon Theme (--depth=1 added)
+# Icon Theme
 RUN git clone --depth=1 https://github.com/vinceliuice/WhiteSur-icon-theme.git /tmp/WhiteSur-icon-theme && \
     cd /tmp/WhiteSur-icon-theme && \
-    ./install.sh -d ~/.icons && \
+    bash ./install.sh -d ~/.icons && \
     rm -rf /tmp/WhiteSur-icon-theme
 
-# Cursor Theme (--depth=1 added)
+# Cursor Theme
 RUN git clone --depth=1 https://github.com/vinceliuice/WhiteSur-cursors.git /tmp/WhiteSur-cursors && \
     cd /tmp/WhiteSur-cursors && \
     mkdir -p ~/.icons && cp -r dist ~/.icons/WhiteSur-cursors && \
@@ -56,13 +59,13 @@ RUN git clone --depth=1 https://github.com/vinceliuice/WhiteSur-cursors.git /tmp
 # Cupertino profile load karein (macOS jaisa Top Bar)
 RUN xfce4-panel-profiles load /usr/share/xfce4-panel-profiles/Cupertino.tar.bz2 || true
 
-# Themes ko default apply karein (XFCE settings mein)
+# Themes ko default apply karein
 RUN mkdir -p ~/.config/xfce4/xfconf/xfce-perchannel-xml/ && \
     printf '<?xml version="1.0" encoding="UTF-8"?>\n<channel name="xsettings" version="1.0">\n  <property name="Net" type="empty">\n    <property name="ThemeName" type="string" value="WhiteSur-Light"/>\n    <property name="IconThemeName" type="string" value="WhiteSur"/>\n  </property>\n</channel>' > ~/.config/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml
 
 # Plank Dock ko autostart mein daalein
 RUN mkdir -p ~/.config/autostart && \
-    cp /usr/share/applications/plank.desktop ~/.config/autostart/
+    cp /usr/share/applications/plank.desktop ~/.config/autostart/ || true
 
 # 5. XFCE session setup
 RUN echo "startxfce4" > /home/ubuntu/.xsession && \
@@ -70,7 +73,7 @@ RUN echo "startxfce4" > /home/ubuntu/.xsession && \
 
 USER root
 
-# 6. xrdp startwm.sh fix (dbus aur xfce sahi se chalne ke liye)
+# 6. xrdp startwm.sh fix
 RUN printf '#!/bin/sh\n\
 unset DBUS_SESSION_BUS_ADDRESS\n\
 unset XDG_RUNTIME_DIR\n\
