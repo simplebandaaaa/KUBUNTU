@@ -24,6 +24,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     sassc \
     libglib2.0-dev-bin \
     libxml2-utils \
+    dialog \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -40,13 +41,13 @@ WORKDIR /home/ubuntu
 # GTK Theme
 RUN git clone --depth=1 https://github.com/vinceliuice/WhiteSur-gtk-theme.git /tmp/WhiteSur-gtk-theme && \
     cd /tmp/WhiteSur-gtk-theme && \
-    bash ./install.sh -d ~/.themes -c light -t default && \
+    bash ./install.sh -d ~/.themes -c light -t default --silent-mode && \
     rm -rf /tmp/WhiteSur-gtk-theme
 
 # Icon Theme
 RUN git clone --depth=1 https://github.com/vinceliuice/WhiteSur-icon-theme.git /tmp/WhiteSur-icon-theme && \
     cd /tmp/WhiteSur-icon-theme && \
-    bash ./install.sh -d ~/.icons && \
+    bash ./install.sh -d ~/.icons --silent-mode && \
     rm -rf /tmp/WhiteSur-icon-theme
 
 # Cursor Theme
